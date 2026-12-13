@@ -1,0 +1,51 @@
+# ---------- What to look for ----------
+search_terms:            # used for job-board searches
+  - associate product manager
+  - junior product manager
+  - product manager
+  - senior product manager
+  - technical product manager
+  - product owner
+  - product analyst
+  - product operations
+  - technical project manager
+  - project manager
+  - program manager
+  - junior program manager
+  - technical program manager
+
+# A job title must match this, and must NOT match the exclude list
+title_include_regex: "product|program|project|owner"
+title_exclude_regex: "intern|trainee|apprentice|part[- ]?time|contract|freelance|temporary|senior director|vp|vice president|head of|principal|staff|director|designer|marketing|sales|engineer|developer|construction|civil|recruit"
+
+# ---------- Hard requirements (enforced in code, shown as negative scores) ----------
+remote_only: true            # on-site and hybrid are rejected
+full_time_only: true         # internships, part-time, contract, freelance are rejected
+min_ctc_lpa: 12              # India companies: 12-15 LPA target. Minimum accepted, in lakhs per annum (INR)
+target_ctc_lpa: [12, 15]
+salary_compare: max          # "max": top of the posted range must reach min_ctc_lpa; "min": bottom must
+fallback_usd_inr: 90         # only used if the live exchange-rate lookup fails; update if needed
+# Foreign-currency salaries (USD, EUR, GBP...) are converted to INR/year before comparing.
+# Salary NOT listed -> job goes to your review list (never auto-applied), with a small penalty.
+
+# ---------- Sources ----------
+use_remotive: true       # works out of the box
+# Add company board tokens you find on career pages, e.g. boards.greenhouse.io/<token>
+greenhouse: []           # e.g. ["branchinternational"]
+lever: []                # e.g. ["somecompany"]   (jobs.lever.co/<name>)
+ashby: []                # e.g. ["somecompany"]   (jobs.ashbyhq.com/<name>)
+
+# ---------- Scoring ----------
+min_score_to_prepare: 70     # tailor materials for jobs at/above this FINAL score (after penalties)
+min_score_to_auto_apply: 80
+max_jobs_scored_per_run: 40
+max_applications_per_run: 8
+model: claude-sonnet-5-5
+
+# ---------- Applying ----------
+auto_apply:
+  enabled: false         # keep false until you've reviewed a few runs
+  dry_run: true          # fills the form but does NOT submit
+  # Only Greenhouse-hosted forms with a CONFIRMED salary >= min_ctc_lpa are attempted.
+
+company_blocklist: ["Intuit", "Whitehat", "Tata Consultancy Services"]

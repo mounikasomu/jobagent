@@ -1,0 +1,28 @@
+Sai Mounika Somu — ASSOCIATE PRODUCT MANAGER
+Vijayawada, India | +91 9246731150 | mounikasomu@gmail.com
+
+SUMMARY: Associate Product Manager with a software development and EdTech curriculum background. Technical fluency, user empathy, cross-functional collaboration, Agile workflows and stakeholder management. Certified in Product Management with Generative and Agentic AI.
+
+EXPERIENCE
+Associate Product Manager | Intuit | Remote | May 2023 - Feb 2026
+- Managed product initiatives across QuickBooks and Mailchimp, partnering with engineering, design and QA to turn customer requirements, feedback and business needs into features, PRDs and sprint-ready user stories.
+- Analyzed adoption, retention and engagement metrics to evaluate features, prioritize enhancements and inform roadmap decisions.
+- Owned onboarding improvements: turned recurring data-loss complaints into Jira requirements and delivered an auto-save enhancement, reducing support tickets by 40%.
+
+Curriculum Developer | Whitehat Education Technology | Remote | Mar 2020 - Apr 2023
+- Developed 30+ digital learning modules across Python, JavaScript and React Native, including AI/ML projects, 50+ quizzes and certification programs for global learners.
+- Analyzed learner journeys, engagement metrics and feedback; collaborated with instructors, designers and developers to prioritize curriculum improvements.
+
+Assistant Systems Engineer | Tata Consultancy Services | Hyderabad | Jul 2017 - Jun 2019
+- Built features such as report download for the UltraTools web app using Java, Spring and Hibernate.
+- Managed library upgrades, modernized legacy code, reduced code duplication by 20%.
+- Collaborated across the SDLC with dev and QA; tracked Jira tickets and coordinated production releases.
+
+CAPSTONE: EventsVedika, AI-powered event management platform (Apr 2026 - Sep 2026)
+- Owned 0-to-1 product development: discovery, 5 stakeholder interviews, TAM/SAM/SOM, ERRC, MoSCoW, Jira backlog.
+- Defined strategy, MVP and roadmap for two connected apps; PRDs, user stories, journeys, Figma/Lovable wireframes.
+- Built a working platform with Agentic AI: AI vendor recommendations, conversational assistant, dashboards for bookings, leads and revenue.
+
+SKILLS: Python, Java, JavaScript, React Native, SQL (basic); Product Management, Roadmap Planning, User Story Mapping, Cross-Functional Collaboration; ERRC, MoSCoW, RICE, TAM/SAM/SOM; Jira, Confluence, Figma, Notion, Lovable, Antigravity, Google Analytics
+CERTIFICATIONS: PCAP-31-0x Python Programmer; Product Management with Generative and Agentic AI (BITSOM)
+EDUCATION: B.Tech/Bachelor of Computer Science, VFSTR University, Guntur, 2013-2017, GPA 84.7

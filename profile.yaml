@@ -1,0 +1,13 @@
+# Used to fill application forms and guide the AI. EDIT THIS.
+first_name: Sai Mounika
+last_name: Somu
+email: mounikasomu@gmail.com
+phone: "+91 9246731150"
+location: Vijayawada, India
+linkedin: ""        # paste your LinkedIn URL
+portfolio: ""       # paste your portfolio URL
+notice_period: "Immediate"            # edit
+expected_ctc: "12-15 LPA (India companies); market offer for US/foreign companies"
+current_ctc: ""                       # edit
+work_authorization: "Authorized to work in India"
+open_to_remote: true
