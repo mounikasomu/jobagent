@@ -1,13 +1,13 @@
 """Job agent: fetch -> hard filters -> score (Claude) -> penalties -> tailor -> (optionally) apply -> log -> notify.
 Run:  python agent.py
-Env:  ANTHROPIC_API_KEY (required), TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (optional)
+Env:  GEMINI_API_KEY (provider: gemini) or ANTHROPIC_API_KEY (provider: anthropic);
+      TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (optional)
 """
-import csv, datetime as dt, html, json, os, re, sys
+import csv, datetime as dt, html, json, os, re, sys, time
 from pathlib import Path
 
 import requests
 import yaml
-from anthropic import Anthropic
 
 ROOT = Path(__file__).parent
 CFG = yaml.safe_load((ROOT / "config.yaml").read_text())
@@ -18,7 +18,7 @@ FIELDS = ["date", "source", "company", "title", "location", "employment", "salar
           "score", "status", "notes"]
 UA = {"User-Agent": "Mozilla/5.0 (personal job agent)"}
 PERIOD = {"year": 1, "annual": 1, "month": 12, "week": 52, "day": 260, "hour": 2080}
-client = Anthropic()
+PROVIDER = CFG.get("provider", "gemini")
 
 
 # ---------- helpers ----------
@@ -44,6 +44,7 @@ def seen_urls():
 
 
 def log_row(row):
+    LOG.parent.mkdir(parents=True, exist_ok=True)
     new = not LOG.exists()
     with LOG.open("a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
@@ -205,10 +206,37 @@ def prefilter(jobs):
 
 
 # ---------- Claude ----------
+def _call_gemini(prompt, max_tokens):
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{CFG['model']}:generateContent"
+    body = {"contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": max_tokens,
+                                 "temperature": 0.2}}
+    headers = {"x-goog-api-key": os.environ["GEMINI_API_KEY"], "Content-Type": "application/json"}
+    for attempt in range(5):
+        time.sleep(CFG.get("request_delay_seconds", 5))          # stay under free-tier rate limits
+        r = requests.post(url, headers=headers, json=body, timeout=90)
+        if r.status_code in (429, 500, 503):                      # rate limit / overloaded: back off and retry
+            time.sleep(15 * (attempt + 1))
+            continue
+        r.raise_for_status()
+        parts = (((r.json().get("candidates") or [{}])[0]).get("content") or {}).get("parts") or []
+        return "".join(p.get("text", "") for p in parts)
+    return ""
+
+
+def _call_anthropic(prompt, max_tokens):
+    from anthropic import Anthropic            # pip install anthropic (only needed for this provider)
+    msg = Anthropic().messages.create(model=CFG["model"], max_tokens=max_tokens,
+                                      messages=[{"role": "user", "content": prompt}])
+    return "".join(b.text for b in msg.content if b.type == "text")
+
+
 def ask_json(prompt, max_tokens=1500):
-    msg = client.messages.create(model=CFG["model"], max_tokens=max_tokens,
-                                 messages=[{"role": "user", "content": prompt}])
-    text = "".join(b.text for b in msg.content if b.type == "text")
+    try:
+        text = _call_gemini(prompt, max_tokens) if PROVIDER == "gemini" else _call_anthropic(prompt, max_tokens)
+    except Exception as e:
+        print(f"[warn] model call failed: {e}")
+        return {}
     m = re.search(r"\{.*\}", text, re.S)
     try:
         return json.loads(m.group(0)) if m else {}
@@ -359,6 +387,7 @@ def main():
 
 
 if __name__ == "__main__":
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        sys.exit("Set ANTHROPIC_API_KEY first.")
+    key = "GEMINI_API_KEY" if PROVIDER == "gemini" else "ANTHROPIC_API_KEY"
+    if not os.getenv(key):
+        sys.exit(f"Set {key} first.")
     main()
