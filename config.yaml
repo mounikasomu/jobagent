@@ -40,7 +40,8 @@ min_score_to_prepare: 70     # tailor materials for jobs at/above this FINAL sco
 min_score_to_auto_apply: 80
 max_jobs_scored_per_run: 40
 max_applications_per_run: 8
-model: claude-sonnet-5-5
+provider: gemini
+model: gemini-2.5-flash
 
 # ---------- Applying ----------
 auto_apply:
