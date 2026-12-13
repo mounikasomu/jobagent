@@ -1,5 +1,5 @@
 # ---------- What to look for ----------
-search_terms:            # used for job-board searches
+search_terms:            # (documentation only: the title filter below does the matching)
   - associate product manager
   - junior product manager
   - product manager
@@ -30,6 +30,10 @@ fallback_usd_inr: 90         # only used if the live exchange-rate lookup fails;
 
 # ---------- Sources ----------
 use_remotive: true       # works out of the box
+remotive_categories: [product, project-management]   # 1 request each (Remotive limits how often you may call it)
+use_remoteok: true
+wwr_feeds:               # We Work Remotely RSS feeds
+  - https://weworkremotely.com/categories/remote-product-jobs.rss
 # Add company board tokens you find on career pages, e.g. boards.greenhouse.io/<token>
 greenhouse: []           # e.g. ["branchinternational"]
 lever: []                # e.g. ["somecompany"]   (jobs.lever.co/<name>)
@@ -40,8 +44,9 @@ min_score_to_prepare: 70     # tailor materials for jobs at/above this FINAL sco
 min_score_to_auto_apply: 80
 max_jobs_scored_per_run: 40
 max_applications_per_run: 8
-provider: gemini
-model: gemini-2.5-flash
+provider: gemini             # "gemini" (uses GEMINI_API_KEY) or "anthropic" (uses ANTHROPIC_API_KEY)
+model: gemini-2.5-flash      # if this name is rejected, copy a current model name from Google AI Studio
+request_delay_seconds: 5     # pause between AI calls; free Gemini keys have per-minute limits
 
 # ---------- Applying ----------
 auto_apply:
