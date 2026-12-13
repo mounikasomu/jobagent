@@ -114,14 +114,47 @@ def norm_emp(x):
 
 def from_remotive():
     out = []
-    for term in CFG["search_terms"]:
-        data = get_json("https://remotive.com/api/remote-jobs", params={"search": term})
+    for cat in CFG.get("remotive_categories", ["product", "project-management"]):
+        data = get_json("https://remotive.com/api/remote-jobs", params={"category": cat, "limit": 200})
         for j in (data or {}).get("jobs", []):
             sal = j.get("salary") or ""
             out.append(dict(source="remotive", company=j["company_name"], title=j["title"],
                             location=j.get("candidate_required_location", "") + " (remote)",
                             employment=norm_emp(j.get("job_type")), url=j["url"],
                             description=(f"Listed salary: {sal}. " if sal else "") + strip_html(j.get("description", ""))))
+    return out
+
+
+def from_remoteok():
+    data = get_json("https://remoteok.com/api")
+    out = []
+    for j in (data or []):
+        if not isinstance(j, dict) or not j.get("position"):
+            continue
+        sal = f"Listed salary: {j['salary_min']}-{j['salary_max']} USD per year. " if j.get("salary_min") else ""
+        out.append(dict(source="remoteok", company=j.get("company", ""), title=j["position"],
+                        location=(j.get("location") or "Worldwide") + " (remote)", employment="unknown",
+                        url=j.get("url") or j.get("apply_url", ""), description=sal + strip_html(j.get("description", ""))))
+    return out
+
+
+def from_wwr(feed):
+    import xml.etree.ElementTree as ET
+    try:
+        r = requests.get(feed, headers=UA, timeout=30)
+        r.raise_for_status()
+        root = ET.fromstring(r.content)
+    except Exception as e:
+        print(f"[warn] {feed}: {e}")
+        return []
+    out = []
+    for it in root.iter("item"):
+        t = (it.findtext("title") or "").strip()
+        company, _, title = t.partition(": ")
+        region = it.findtext("region") or "Anywhere"
+        out.append(dict(source="wwr", company=company if title else "", title=title or t,
+                        location=f"{region} (remote)", employment="unknown", url=(it.findtext("link") or "").strip(),
+                        description=strip_html(it.findtext("description") or "")))
     return out
 
 
@@ -157,15 +190,23 @@ def from_ashby(name):
 
 
 def fetch_all():
-    jobs = []
-    if CFG.get("use_remotive"):
-        jobs += from_remotive()
-    for t in CFG.get("greenhouse", []): jobs += from_greenhouse(t)
-    for t in CFG.get("lever", []): jobs += from_lever(t)
-    for t in CFG.get("ashby", []): jobs += from_ashby(t)
+    jobs, counts = [], {}
+
+    def add(name, items):
+        counts[name] = len(items)
+        jobs.extend(items)
+
+    if CFG.get("use_remotive"): add("remotive", from_remotive())
+    if CFG.get("use_remoteok"): add("remoteok", from_remoteok())
+    for f in CFG.get("wwr_feeds", []): add("wwr", from_wwr(f))
+    for t in CFG.get("greenhouse", []): add(f"greenhouse:{t}", from_greenhouse(t))
+    for t in CFG.get("lever", []): add(f"lever:{t}", from_lever(t))
+    for t in CFG.get("ashby", []): add(f"ashby:{t}", from_ashby(t))
+    print("Fetched per source:", counts)
     uniq = {}
     for j in jobs:
-        uniq.setdefault(j["url"], j)
+        if j["url"]:
+            uniq.setdefault(j["url"], j)
     return list(uniq.values())
 
 
@@ -189,20 +230,25 @@ def prefilter(jobs):
     inc, exc = re.compile(CFG["title_include_regex"], re.I), re.compile(CFG["title_exclude_regex"], re.I)
     block = [b.lower() for b in CFG.get("company_blocklist", [])]
     done = seen_urls()
+    st = dict(fetched=len(jobs), already_seen=0, title_no_match=0, blocked_company=0, hard_rejected=0)
     keep = []
     for j in jobs:
-        if j["url"] in done or not inc.search(j["title"]) or exc.search(j["title"]):
-            continue
+        if j["url"] in done:
+            st["already_seen"] += 1; continue
+        if not inc.search(j["title"]) or exc.search(j["title"]):
+            st["title_no_match"] += 1; continue
         if any(b in j["company"].lower() for b in block):
-            continue
+            st["blocked_company"] += 1; continue
         reason = hard_reject_reason(j)
         if reason:
+            st["hard_rejected"] += 1
             log_row(dict(date=dt.date.today().isoformat(), source=j["source"], company=j["company"],
                          title=j["title"], location=j["location"], employment=j["employment"],
                          url=j["url"], score=-100, status=reason))
             continue
         keep.append(j)
-    return keep[: CFG["max_jobs_scored_per_run"]]
+    print("Filter stages:", st, "-> passing to AI:", len(keep))
+    return keep[: CFG["max_jobs_scored_per_run"]], st
 
 
 # ---------- Claude ----------
@@ -344,9 +390,10 @@ def main():
     outdir.mkdir(parents=True, exist_ok=True)
     rates = fx_rates()
 
-    jobs = prefilter(fetch_all())
+    jobs, stats = prefilter(fetch_all())
     print(f"{len(jobs)} new candidate jobs to score")
-    applied = review = rejected = 0
+    applied = review = 0
+    rejected = stats["hard_rejected"]
     lines = []
 
     for job in jobs:
@@ -381,7 +428,7 @@ def main():
             rejected += 1
         log_row(row)
 
-    summary = (f"Job agent {today}: {len(jobs)} scored, {applied} applied, {review} for you to review, "
+    summary = (f"Job agent {today}: {stats['fetched']} fetched, {len(jobs)} scored, {applied} applied, {review} for you to review, "
                f"{rejected} rejected (not remote / not full-time / below {CFG['min_ctc_lpa']} LPA).")
     notify(summary + ("\n\n" + "\n".join(lines[:15]) if lines else ""))
 
